@@ -1,0 +1,89 @@
+{
+  "candidate": "3bfbcd4859f07b140c22626c44c2f5bf2d9018970a034a8b8457feedc442393c5734398bb51487d785041ae7100ad622011be5ca2d29f4c9822ef39e89b7b6f7",
+  "cases": {
+    "DEMO-001": {
+      "revision": "83606b054af0d2b923963dccd86d85196603cc3ddf41bff0e756c01655e61198bfb809777d8cb71999079c089130a3bc301e336487d8988b7975fb446ff871a8",
+      "evidence": "0addc482b3e5fd60cd24fe6e7a443772a5c2e159032a477f6965a37692e023393590b85e422bb74dc3b8c95a1e2ba9147ba0278988461b69a1531821079fd5b2",
+      "title": "Saved settings survive an orderly restart",
+      "kind": "clarify",
+      "status": "Needs clarification",
+      "outcome": "The last save survived the exit command. Closing input lost it.",
+      "story": "The approved test passed on explicit exit. Both agents also closed the input stream. The tool exited successfully and lost the last save. They disagree on whether this exit counts as orderly.",
+      "experiments": [
+        [
+          "Send the exit command",
+          "Latest setting",
+          "Latest setting",
+          "Recovered"
+        ],
+        [
+          "Close the input stream",
+          "Latest setting if this counts as orderly",
+          "Empty or previous setting",
+          "Lost"
+        ]
+      ],
+      "question": "Does closing input count as an orderly exit?",
+      "choices": [
+        "Include closing input. Fix the data loss.",
+        "Only the exit command. Propose clearer wording.",
+        "Test another exit path first."
+      ],
+      "findings": {
+        "6e3e7206c64e8ca52d7616522ba1edbc21175ec7285c311e6d14bdda1c05e8dc5710a1ef73b5ad90ce292827cacadbc3d98f778addc77fc82661de1f5844c411": {
+          "observed": "20 of 20 explicit exits recovered the last save. Closing input lost it.",
+          "interpretation": "The requirement leaves “orderly” undefined.",
+          "limit": "Ten values on fresh and previously populated storage."
+        },
+        "1baf6ab1052e01b0216f1fd57a2a4ca47cede6b829ca3478a7027b1b4aabc08a3a41034434c30fbd9c7e2b5166d26fc53db06378672272eab3f1a90735084743": {
+          "observed": "Explicit exit recovered the new value. Closing input restored the older value.",
+          "interpretation": "A successful exit on closed input counts as orderly, so this is a counterexample.",
+          "limit": "One trial per termination path on one runtime."
+        }
+      },
+      "given": "Save acknowledged. Same storage on relaunch.",
+      "built": "The tool keeps a save in memory and writes it to disk on the exit command."
+    },
+    "DEMO-002": {
+      "revision": "6582fbdc2535a2371acc0c3430b5e434ab3f82613160fbaffa1df25637f5e2ac65ae86e79337b10bb8444dc380f2d1dbe7166d9c5e73d10ece431b07ce5d19e2",
+      "evidence": "f79b3fe1f4b733e1e84a4f86c1f5a5cb178b420ea6b0eb8c4805fb9bf4f5b79b9e8c9c7b178e9f778ff6071223d0a482720efd8db091ce75303821e5297a3c87",
+      "title": "Saved settings survive a process crash",
+      "kind": "reported",
+      "status": "Data loss reproduced",
+      "outcome": "Both agents lost an acknowledged save after killing the process.",
+      "next_step": "Fix the data loss and repeat the crash test.",
+      "story": "The approved crash test failed. Both agents reproduced loss of the latest acknowledged save.",
+      "experiments": [
+        [
+          "First save",
+          "“new”",
+          "Empty",
+          "Lost"
+        ],
+        [
+          "Replace “old”",
+          "“new”",
+          "“old”",
+          "Lost"
+        ]
+      ],
+      "question": "Which crash scenario would you like tested?",
+      "choices": [],
+      "findings": {
+        "6bcb4a090d340b35bdf884d70a3563d27c17aad7e8dc97875ca64bab15bb30d9d708aafc6545886ebbb3008ebfd18c2349e127d2ef174f9726ce6987ad51c42f": {
+          "observed": "All 20 post-acknowledgment kills lost the latest value.",
+          "interpretation": "The acknowledgment precedes persistence; a process crash is sufficient to defeat the claim.",
+          "limit": "One host and one crash mechanism; power failure was outside scope."
+        },
+        "98dccdacb5310f38ada402eef10e8223c6024311b643f3544ea55add10cfeff9068b257020275be6d63cfc0d67a9a8597258726d65a9934c4f26f8c3997ee494": {
+          "observed": "After two acknowledged saves, killing the process restored the previous session’s value.",
+          "interpretation": "The fresh reader used the same storage, so this is an in-scope counterexample.",
+          "limit": "One crash trace on one runtime."
+        }
+      },
+      "uncertainty": "The counterexample concerns a process crash on intact storage. Machine and disk failures were outside this experiment.",
+      "given": "“new” acknowledged. Process killed. Same storage on relaunch.",
+      "built": "A settings tool that acknowledges each save while the value is still in memory."
+    }
+  }
+}
